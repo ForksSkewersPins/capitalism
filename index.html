@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Capitalism</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    table { border-collapse: collapse; margin-bottom: 20px; }
+    th, td { padding: 5px 10px; border: 1px solid #333; }
+  </style>
+</head>
+<body>
+  <h1>Capitalism</h1>
+  <div id="simUI"></div>
+
+  <script>
+
+    class Agent {
+      constructor(id) {
+        this.id = id;
+        this.wealth = Math.random() * 1000;
+        this.employed = false;
+        this.employer = null;
+      }
+    }
+
+    class Corporation {
+      constructor(id, founder) {
+        this.id = id;
+        this.founder = founder;
+        this.cash = founder.wealth;
+        this.workers = [];
+        this.product = "generic_goods";
+      }
+
+      hire(agent) {
+        agent.employed = true;
+        agent.employer = this;
+        this.workers.push(agent);
+      }
+    }
+
+    const agents = [];
+    const corporations = [];
+    const NUM_AGENTS = 100;
+    const WEALTH_THRESHOLD = 800;
+    const UNEMPLOYMENT_REQUIRED = 5;
+
+    for (let i = 0; i < NUM_AGENTS; i++) {
+      agents.push(new Agent(i));
+    }
+
+    function unemploymentCount() {
+      return agents.filter(a => !a.employed).length;
+    }
+
+    function tryFormCorporation() {
+      const unemployedEnough = unemploymentCount() >= UNEMPLOYMENT_REQUIRED;
+      if (!unemployedEnough) return;
+
+      const wealthyCandidates = agents.filter(a => a.wealth >= WEALTH_THRESHOLD && !a.employed);
+      if (wealthyCandidates.length === 0) return;
+
+      const founder = wealthyCandidates[Math.floor(Math.random() * wealthyCandidates.length)];
+      const corp = new Corporation(corporations.length, founder);
+      corporations.push(corp);
+      corp.hire(founder);
+
+      const unemployed = agents.filter(a => !a.employed);
+      for (let i = 0; i < Math.min(10, unemployed.length); i++) {
+        corp.hire(unemployed[i]);
+      }
+    }
+
+    function tick() {
+      tryFormCorporation();
+      renderUI();
+    }
+
+    function renderUI() {
+      const container = document.getElementById('simUI');
+      container.innerHTML = '';
+
+      let html = '<h2>Agents</h2><table><tr><th>ID</th><th>Wealth</th><th>Employed</th><th>Employer</th></tr>';
+      agents.forEach(a => {
+        html += `<tr><td>${a.id}</td><td>${a.wealth.toFixed(2)}</td><td>${a.employed}</td><td>${a.employer ? a.employer.id : '-'}</td></tr>`;
+      });
+      html += '</table>';
+
+      html += '<h2>Corporations</h2><table><tr><th>ID</th><th>Founder</th><th>Cash</th><th>Workers</th></tr>';
+      corporations.forEach(c => {
+        html += `<tr><td>${c.id}</td><td>${c.founder.id}</td><td>${c.cash.toFixed(2)}</td><td>${c.workers.length}</td></tr>`;
+      });
+      html += '</table>';
+
+      container.innerHTML = html;
+    }
+
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
